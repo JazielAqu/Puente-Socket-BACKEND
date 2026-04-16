@@ -1,7 +1,7 @@
 {
-  "name": "project-api-puente",
+  "name": "puente-socket-backend",
   "version": "0.1.0",
-  "description": "Minimal API scaffold for Puente",
+  "description": "Socket.IO realtime backend for Puente multiplayer rooms and co-learning sessions",
   "main": "src/server.js",
   "type": "module",
   "scripts": {

@@ -1,66 +1,106 @@
-# Project Name
+# Puente Socket Backend
 
-![Team Photo](Insert a Team Photo URL here)
-[*how?*](https://help.github.com/articles/about-readmes/#relative-links-and-image-paths-in-readme-files)
+Puente Socket Backend is the realtime multiplayer service for Puente. It handles Socket.IO room events for game lobbies, player updates, game start broadcasts, and co-learning session progression.
 
-TODO: short project description, some sample screenshots or mockups
+Persistent data lives in the separate `project-api-puente` REST API. This service focuses on realtime coordination between connected browsers.
 
 ## Architecture
 
-TODO:  descriptions of code organization and tools and libraries used
+Puente uses three deployable services:
 
-## Setup
+- `project-puente`: React + Vite frontend.
+- `project-api-puente`: Express + Prisma + PostgreSQL REST API for persistent data.
+- `Puente-Socket-BACKEND`: this Socket.IO service for realtime multiplayer events.
 
-Backend local setup (PostgreSQL + Prisma + Express):
+The frontend connects directly to this service with `socket.io-client`. The socket server keeps active room/session state in memory and broadcasts updates to all sockets in the same room.
 
-1. Start PostgreSQL (Homebrew):
-```bash
-brew services start postgresql@17
+## Tech Stack
+
+- Node.js
+- Express
+- Socket.IO
+- dotenv
+- nodemon
+- Render web service deployment
+
+## Socket Events
+
+Lobby events:
+
+```text
+reqCreate      client -> server, create a room for a game type
+create         server -> client, return created room data
+reqJoin        client -> server, join a room by code
+roomUpdate     server -> room/client, broadcast updated room state
+roomJoinError  server -> client, return invalid/full room message
+exitRoom       client -> server, remove a socket from a room
+startGame      client -> server, mark the room as active and broadcast
 ```
 
-2. Create the project database (one-time):
-```bash
-createdb puente
+Co-learning events:
+
+```text
+setLesson      client -> server, initialize a shared lesson script
+sessionUpdate  server -> room, broadcast shared co-learning session state
+nextLine       client -> server, advance to the next dialogue line
+finishLesson   client -> server, mark a co-learning lesson finished
+endLesson      client -> server, clear the current co-learning lesson
 ```
 
-3. Install dependencies:
+## Local Setup
+
+Install dependencies:
+
 ```bash
 npm install
 ```
 
-4. Create `.env`:
+Create a local `.env` from `.env.example`:
+
 ```bash
-PORT=3000
-DATABASE_URL="postgresql://<db_user>:<db_password>@localhost:5432/puente?schema=public"
+cp .env.example .env
 ```
 
-Note: if your local Postgres user has no password configured, this often works:
+Example local `.env`:
+
 ```bash
-DATABASE_URL="postgresql://<db_user>@localhost:5432/puente?schema=public"
+PORT=3001
 ```
 
-5. Apply Prisma migrations:
-```bash
-npm run prisma:migrate -- --name init
-```
+Run the socket server:
 
-6. Run the API server:
 ```bash
 npm run dev
 ```
 
-7. Quick checks:
+The frontend must point its Socket.IO client at this service. Local development usually uses `http://localhost:3001`; production uses the deployed Render socket service URL.
+
+## Useful Scripts
+
 ```bash
-curl http://localhost:3000/health
-curl http://localhost:3000/api/hello
+npm run dev
+npm start
 ```
 
 ## Deployment
 
-TODO: how to deploy the project
+Deploy this repository as a Render web service.
+
+Required environment variables:
+
+```bash
+PORT=3001
+```
+
+The Socket.IO CORS configuration must allow the deployed frontend origin and any local development origins used for testing.
+
+## Project Notes
+
+This service stores active room and co-learning session state in memory. That is appropriate for the class/demo deployment, but a production version would move room/session state into Redis or a database-backed adapter so rooms survive restarts and scale across multiple instances.
 
 ## Authors
 
-TODO: list of authors
-
-## Acknowledgments
+- Alex Cruz-Valencia
+- Gaelle Valmir
+- Elizabeth Dalton
+- Jaziel Aquino
